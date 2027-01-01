@@ -7,7 +7,7 @@ MoveTK (C++), SparkMobility and stplanr/OSRM. It is written for researchers and 
 mobility libraries compare in runtime and peak memory on the same operations and the same data, and who want to
 re-run the comparison on their own hardware.
 
-The same author develops fastmob. The repository publishes the full protocol
+Because the same author develops fastmob, this repository publishes the full protocol
 ([METHODOLOGY.md](METHODOLOGY.md)) and pins every Python library version (see "Reproducibility" below). It provides
 code in place of benchmark numbers so anyone can check or replace a result. It is not an independent evaluation, and it is not a general survey of
 mobility software (see [docs/related-work.md](docs/related-work.md) for the libraries considered).

@@ -86,7 +86,7 @@ dataset. **Until fastmob supports splitting at gaps, the triplegs/trips/tours ro
 the timings.
 
 **trackintel's `generate_tours` can also raise an internal `AssertionError` on real data at
-some tiers.** A direct call outside the benchmark scripts reproduced the failure. At the
+some tiers.** We reproduced the failure directly, and the benchmark scripts do not cause it. At the
 `n20` tier, `trips.generate_tours(staypoints=sp)` raises
 `AssertionError: dtype of started_at is object but has to be datetime64 and timezone aware`
 from trackintel's own `model/tours.py:58` `Tours.validate()`, called from

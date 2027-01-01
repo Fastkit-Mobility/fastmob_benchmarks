@@ -5,8 +5,7 @@ The drivers in `benchmarks/{outliers,simplify,preprocessing,jump_lengths}/movetk
 
 1. **Greedy outlier detector (upstream bug).** `GreedyOutlierDetector` declares `m_predicate` before `m_threshold`, so the
    predicate is built from an uninitialised threshold and the detector kept only the first point of every user whatever the threshold.
-2. **Zheng outlier detector (upstream bug).** The upstream loop left the previous-point iterator in place and skipped the last segment, and
-   the driver returned no points. `scripts/movetk_patches/outlier_detectors.patch` fixes both detectors; `scripts/setup_movetk.sh`
+2. **Zheng outlier detector (upstream bug).** Because the upstream loop never advanced the previous-point iterator or emitted the last segment, the driver returned no points. `scripts/movetk_patches/outlier_detectors.patch` fixes both detectors; `scripts/setup_movetk.sh`
    applies it (idempotent) and the outliers driver must be rebuilt after it (`benchmarks/outliers/movetk_cpp/build.sh`).
 3. **Outliers input (this repo).** `benchmarks/outliers/movetk_cpp/data/geolife_4M.csv` built in August had `timestamp_s` about
    1000 times too small (172,259 of 173,870 consecutive timestamps of user 0 were equal). It was regenerated with

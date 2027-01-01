@@ -72,8 +72,7 @@ port and backend probe are outside Wave 1.
 ## 4. Removed capabilities
 
 Earlier versions of this repository included the capabilities below. The repository removed them along with the
-pre-protocol results. Each did not follow the protocol, depended on files that cannot be redistributed, or duplicated a
-current suite. All are available at the git tag `pre-protocol-archive`.
+pre-protocol results. Each one either broke the protocol, depended on files that cannot be redistributed or duplicated a current suite. All are available at the git tag `pre-protocol-archive`.
 
 - `interpolate_at` (trajectory interpolation at specified times): no per-suite runner.
 - dask and duckdb `jump_lengths` backends.
