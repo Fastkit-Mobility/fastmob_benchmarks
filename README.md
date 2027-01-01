@@ -7,37 +7,39 @@ MoveTK (C++), SparkMobility and stplanr/OSRM. It is written for researchers and 
 mobility libraries compare in runtime and peak memory on the same operations and the same data, and who want to
 re-run the comparison on their own hardware.
 
-fastmob is developed by the same author. This repository therefore publishes the full protocol
-([METHODOLOGY.md](METHODOLOGY.md)), pins every Python library version (see "Reproducibility" below), and ships the code instead of numbers, so that a
-third party can check or replace any result. It is not an independent evaluation, and it is not a general survey of
+The same author develops fastmob. The repository publishes the full protocol
+([METHODOLOGY.md](METHODOLOGY.md)) and pins every Python library version (see "Reproducibility" below). It provides
+code in place of benchmark numbers so anyone can check or replace a result. It is not an independent evaluation, and it is not a general survey of
 mobility software (see [docs/related-work.md](docs/related-work.md) for the libraries considered).
 
 ## Statement of need
 
 Mobility libraries expose overlapping operations (jump lengths, radius of gyration, stay detection, simplification,
 OD matrices, ...) but differ in data model, parallelism and memory behaviour, so published speed claims are rarely
-comparable. The usual pitfalls are timing a function on already-sorted input for one library and shuffled input for
-another, mixing import and load time into the measurement, reporting a minimum, or reading memory from a tool that
-does not see native allocators. This repository fixes one protocol for all of them (except where METHODOLOGY.md lists a deviation): a fresh child process per case,
-untimed warm-up, mean of N timed iterations on fresh input copies, peak resident memory from a separate pass using
-the kernel high-water mark, genuinely different on-disk row order for "Indexed" versus "Presorted", output digests to
-catch disagreeing results, and full provenance in every result file.
+comparable. A common mistake is to time one library on already-sorted input and another on shuffled input. Including
+import and load time or reporting a minimum can also distort comparisons. A tool that misses native allocators
+gives an incomplete measure of memory use. All suites follow the same protocol unless METHODOLOGY.md lists a deviation. Each case runs in
+a fresh child process with an untimed warm-up. The result is the mean of N timed iterations on fresh input copies.
+A separate pass reads the kernel high-water mark for peak resident memory. "Indexed" and "Presorted" use files
+with different row orders on disk. Output digests help detect disagreements, and every result file records full
+provenance.
 
 ## Status (read this first)
 
 - Raw result directories are git-ignored and created by the runners. The published, human-readable form is `published/`
-  (tidy CSVs, `RESULTS.md`, SVG charts; see below). Earlier, pre-protocol results are kept only at the git tag
+  (tidy CSVs, `RESULTS.md`, and SVG charts, described below). Earlier, pre-protocol results are kept only at the git tag
   `pre-protocol-archive` (they used a different method and must not be mixed with new runs).
 - **A first campaign is published** in `published/py312_intel_xeon_silver_4316_40c/`: fastmob 0.3.4, one host (Intel Xeon
   Silver 4316), the measures and pre-processing suites. Speed-ups count only comparisons that passed the correctness check
-  (V0); the others are listed but flagged. Other suites (privacy, generative models, motifs, mobility laws, network
-  including `benchmarks/network/run_r5py.py`, next-location) and other CPUs have no published campaign yet, so the repository
-  makes no claim for them from this harness.
+  (V0). The report lists and flags the other comparisons. Other suites (privacy, generative models, motifs, mobility laws, network
+  including `benchmarks/network/run_r5py.py`, next-location) and other CPUs have yet to appear in a published
+  campaign, so this harness doesn't support claims
+  about them yet.
 - G0 records the runtime estimate for the definitive campaign. The exploratory `scripts/reproduce.sh quick`
   path exercises a small subset of the harness.
 - Optional extras (MoveTK, SparkMobility, network/OSRM, stplanr, YJMob-based suites, radius of gyration at 30 GB) are
   **not exercised by CI** and were not re-validated end to end after the cleanup.
-- Timings depend on hardware, CPU governor and system load; compare only results from the same host.
+- Timings depend on hardware, CPU governor and system load. Compare only results from the same host.
 
 ## What is in the repository
 
@@ -102,7 +104,7 @@ materializes and locks the ladder after these checks pass. Data can be placed el
 ## Adding a library or an operation
 
 A comparison library needs a pin file in `benchmarks/environments/`, an adapter in the suite runner and an entry in
-the suite's spec table; a new operation needs a spec entry and a digest-comparable output. The checklists are in
+the suite's spec table. For a new operation, add a spec entry and make sure its output can be compared by digest. The checklists are in
 [CONTRIBUTING.md](CONTRIBUTING.md) and [METHODOLOGY.md](METHODOLOGY.md) ("Adding a benchmark").
 
 ## Optional extras
@@ -123,13 +125,13 @@ failure instead of aborting.
 Pinned: fastmob (`fastmob==0.3.4`) and the root environment through `uv.lock`; each comparison library through an
 exact `==` pin file in `benchmarks/environments/`; every downloaded dataset through the sha256 in
 `scripts/data_manifest.json` (the GeoLife hash was computed by the repository author, see the manifest); the MoveTK
-commit and Miniforge release in `scripts/setup_movetk.sh`; the Overture Maps release in the network runner. Each
+commit and Miniforge release in `scripts/setup_movetk.sh`. The network runner pins the Overture Maps release. Each
 Wave 1 checkpoint records the environment ID, measurement-code hash, data-file hash, rung, order,
 threads, and measurement settings. The ledger stores the data lock, frozen plan SHA and host facts.
 
 Not pinned or not controlled: the Docker image `osrm/osrm-backend` (`latest`), conda-forge packages for the MoveTK
 and R environments (resolved at build time), the OSM extract you supply, the system Java and compilers, the kernel
-and the hardware. Absolute timings are hardware-dependent; only same-host comparisons are meaningful.
+and the hardware. Absolute timings depend on the hardware. Compare timings only within the same host.
 
 ## Licence and third-party material
 

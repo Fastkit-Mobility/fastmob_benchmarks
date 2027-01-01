@@ -13,7 +13,7 @@ University.
 - App template: https://github.com/aniketmitra001/movetk-app-template
 
 This is the only C++ project in this repo. Unlike the Python projects here,
-there's no `pip install movetk` — it's a source library you configure and
+there's no `pip install movetk`. Configure the library from source and
 compile with CMake against its dependencies (Boost, GSL, GeographicLib, and
 optionally CGAL).
 
@@ -47,10 +47,10 @@ URL into `movetk/.miniforge3`; (2) clones
 `https://github.com/movetk/movetk` (recursive, for the `py/pybind11`
 submodule) into `movetk/src-repo` at the pinned `MOVETK_REF` (default-branch
 HEAD on 2026-11-30, `facd6ba...`; override with `--ref` or `$MOVETK_REF`);
-(3) runs `./build.sh`, then `make_point` and `ctest`. `build.sh` configures
-with the Boost geometry backend (CGAL backend off by default - see "Known
-issues"), builds the library, tests and examples, and uses the conda toolchain
-when `.conda-env` exists. The conda package set is
+(3) runs `./build.sh`, then `make_point` and `ctest`. `build.sh` uses the
+Boost geometry backend and leaves CGAL off by default (see "Known issues").
+It builds the library along with its tests and examples, using the conda
+toolchain when `.conda-env` exists. The conda package set is
 `cmake ninja boost cgal-cpp gsl mpfr gmp cxx-compiler make geographiclib
 geographiclib-cpp`. These packages are **not version-pinned**; the resolved versions are
 recorded in `movetk/.conda-env/versions.txt` after the build. The Miniforge installer (when
@@ -76,10 +76,9 @@ one `MovetkPoint` and print it. It's built as part of `build.sh`:
 ```
 
 Many more example programs exist under `build/examples/` (built from
-`src-repo/examples/*.cpp`) — `douglas_peucker_simplification`,
-`outlier_detection`, `simplification`, `kinematic_interpolation`,
-`trajectory_sampler`, etc. — these are the natural next step once real
-trajectory data is wired in.
+`src-repo/examples/*.cpp`). These include `douglas_peucker_simplification`,
+`outlier_detection`, `simplification`, `kinematic_interpolation` and
+`trajectory_sampler`. Try these once real trajectory data is available.
 
 The full test suite also passes (99/99 tests via `ctest`, run from `build/`):
 
@@ -95,9 +94,9 @@ cd build && PATH="$PWD/../.conda-env/bin:$PATH" ctest
   `FetchContent_Populate`. Modern CMake (4.x, what conda-forge installs)
   refuses to configure anything declaring `cmake_minimum_required` below
   3.5. Passing `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` on the command line
-  only affects the *top-level* configure — the RapidJSON/Catch2
+  only affects the *top-level* configure. The RapidJSON/Catch2
   sub-builds run as separate `cmake` subprocesses that don't inherit `-D`
-  flags, so the env var `CMAKE_POLICY_VERSION_MINIMUM=3.5` must also be
+  flags. For those sub-builds the env var `CMAKE_POLICY_VERSION_MINIMUM=3.5` must also be
   exported (CMake reads it as a default policy floor for any nested
   invocation). `build.sh` sets both.
 - **GeographicLib is a hard dependency, not optional**, and conda-forge
@@ -105,16 +104,15 @@ cd build && PATH="$PWD/../.conda-env/bin:$PATH" ctest
   needed here) and `geographiclib-cpp` (the actual C++ library +
   `GeographicLibConfig.cmake`). Both were installed for simplicity.
 - The CGAL backend (`-DMOVETK_WITH_CGAL_BACKEND=ON`) was **not** enabled
-  in `build.sh` — the Boost backend is the default and sufficient for a
-  minimal example/tests. CGAL is GPL-licensed, which affects the license
-  of a MoveTK build that includes it; enable only if actually needed.
-- No GDAL is required anywhere in this build — don't confuse MoveTK with
-  the DB2/GIS "MoveTK" trademark or assume it needs a full geospatial
-  stack; its only true externals are Boost, GSL, GMP/MPFR, RapidJSON
+  in `build.sh`. The default Boost backend is enough for the minimal example
+  and tests. CGAL is GPL-licensed, which affects the license
+  of a MoveTK build that includes it. Enable CGAL only if you need it.
+- This build doesn't require GDAL or a full geospatial stack. The DB2/GIS
+  "MoveTK" trademark refers to a different product. The only dependencies are Boost, GSL, GMP/MPFR, RapidJSON
   (vendored), Catch2 (vendored, tests only), and GeographicLib.
 
 ## Status
 
 Verified on a previous build (2026-07-21): library + all example programs
 compiled and `ctest` passed 99/99. That build predates the pinned
-`MOVETK_REF`; the pinned ref has not been rebuilt by the setup script yet.
+`MOVETK_REF`. The setup script has yet to rebuild the pinned ref.

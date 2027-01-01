@@ -478,7 +478,7 @@ def results_markdown(rows: list[dict[str, Any]], records: list[dict[str, Any]], 
                 row["host"], row["code_hash"][:12], row["fastmob_env_id"], row["fastmob_backend"],
                 row["library_env_id"] or row["library"], row["comparison_mode"], row["order"], row["threads"], row["cases"],
                 row["wins"], _ratio(row.get("geomean_speedup")),
-                f"{_ratio(row['min_speedup'])}–{_ratio(row['max_speedup'])}",
+                f"{_ratio(row['min_speedup'])} to {_ratio(row['max_speedup'])}",
                 _ratio(row.get("geomean_cold_memory_ratio")), _ratio(row.get("geomean_steady_memory_ratio")),
             ]))
         out += ["", "Ratios divide the comparison library's mean seconds or memory delta by fastmob's. "
@@ -503,11 +503,16 @@ def results_markdown(rows: list[dict[str, Any]], records: list[dict[str, Any]], 
     if excluded:
         out += [f"{excluded} comparison rows were excluded from exact ratios by correctness or equivalence checks.", ""]
     if records:
+        markdown_reasons = {
+            "Flow totals per cell lack origin-destination pairs":
+                "The output has flow totals for each cell, without origin-destination pairs",
+        }
         out += ["<details><summary>Comparison details</summary>", "",
                 _mark(["Suite", "Operation", "Rung", "Order", "Threads", "Fastmob", "Library", "Status",
                        "Fastmob s", "Library s", "Speedup", "Correctness", "Flags"]),
                 _mark(["---"] * 13)]
         for row in records:
+            reason = markdown_reasons.get(row["correctness_reason"], row["correctness_reason"])
             flags = [label for field, label in (
                 ("digest_disagreement", "output row count differs"), ("threads1_reused", "threads1_reused"),
                 ("not_single_threaded", "not_single_threaded"), ("comparison_reused", "comparison reused"),
@@ -517,7 +522,7 @@ def results_markdown(rows: list[dict[str, Any]], records: list[dict[str, Any]], 
                 f"{row['fastmob_env_id']} {row['fastmob_backend']}".strip(), row["library_env_id"] or row["library"],
                 f"{row['fastmob_status']} / {row['library_status']}", _fmt(row["fastmob_seconds"], 4),
                 _fmt(row["library_seconds"], 4), _ratio(row["speedup"]),
-                f"{row['correctness']} ({row['correctness_reason']})" if row["correctness_reason"] else row["correctness"],
+                f"{row['correctness']} ({reason})" if reason else row["correctness"],
                 ", ".join(flags),
             ]))
         out += ["", "</details>", ""]

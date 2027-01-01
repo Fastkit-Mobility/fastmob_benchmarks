@@ -44,7 +44,7 @@ check on the files you commit, use `pre-commit run` (configured in `.pre-commit-
    `(callable, kwargs, input_value)` from the shared raw frame. In `benchmarks/measures/run_table_benchmarks.py` that is
    a `<lib>_callable_for_spec` function registered in `LIBRARY_DISPATCH`, a `<LIB>_MEASURES` set naming the measures it
    supports, and an `if name in <LIB>_MEASURES: libs.append(...)` branch in `comparison_libraries()`. Nothing is
-   auto-discovered; all three places must be edited. In `benchmarks/preprocessing/run_table_benchmarks.py`
+   auto-discovered. Edit all three places. In `benchmarks/preprocessing/run_table_benchmarks.py`
    availability is derived from the spec table (`BenchmarkSpec`, `comparison_libraries()`): add the field for the new
    library to the spec and fill it only for operations with a real analogue.
 4. **Fairness.** The library gets the same file and the same row order as fastmob (METHODOLOGY.md, section 2) and no
@@ -56,7 +56,7 @@ check on the files you commit, use `pre-commit run` (configured in `.pre-commit-
    `THIRD_PARTY_NOTICES.md` (version and licence read from package metadata), and add a unit test that the adapter
    is skipped cleanly when the library is not installed.
 
-Requests for a library you do not intend to implement: use the "New library request" issue form.
+If you want a library added and don't plan to add it yourself, use the "New library request" issue form.
 
 ## Adding an operation or a suite
 
@@ -88,15 +88,16 @@ this repository.
 2. Add ORCID and affiliation to `CITATION.cff` and to the creators in `.zenodo.json` (JSON cannot hold comments, so
    this is a manual step).
 3. Tag `v1.0.0` (or the new version) and push the tag.
-4. Enable the Zenodo-GitHub integration for the repository; the release then archives automatically.
+4. Enable the Zenodo-GitHub integration for the repository to archive the release automatically.
 5. Add the resulting DOI to `CITATION.cff` and the README.
 
 ## Commits, issues and pull requests
 
-- Small, focused commits with an imperative subject line (for example "Add trackintel adapter for staypoints");
-  explain the why in the body when it is not obvious. Do not commit results, logs, data or environments.
+- Make small, focused commits with an imperative subject line like "Add trackintel adapter for staypoints".
+  Explain the reason for the change in the body if it needs explaining. Do not commit results, logs, data or environments.
 - Open an issue first for new libraries, new suites or protocol changes; protocol changes affect every result and need
   a METHODOLOGY.md update in the same pull request.
-- Pull requests use the template: tests pass, no data or results added, protocol respected, docs updated. Say plainly
-  what you ran and on which hardware, and what you could not validate.
+- Use the pull request template. Check that the tests pass and that you followed the protocol. Update the docs and
+  leave data and results out of the pull request. Say plainly what you ran, which hardware you used and what you
+  could not validate.
 - Security-relevant reports go through [SECURITY.md](SECURITY.md), not public issues.

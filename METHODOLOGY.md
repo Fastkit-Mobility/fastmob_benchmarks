@@ -1,7 +1,7 @@
 # Benchmark methodology
 
 The protocol for the definitive Wave 1 campaign is specified in the [final run plan](docs/run_plan.md). Shared
-Python code lives in `benchmarks/_common/` and uses the standard library at import time. The
+Python code is in `benchmarks/_common/` and uses the standard library at import time. The
 [coverage matrix](docs/coverage_matrix.md) lists the suites and the scope of their standalone runners.
 
 ## 1. Unit of measurement
@@ -26,8 +26,8 @@ file's SHA-256.
 - **Indexed** reads the rung's materialized unsorted file with the same logical rows. It supplies no sorted
   flag. The full GeoLife rung uses the existing pair. The full Brightkite Indexed file is generated in the
   campaign ladder from `brightkite_users_full.csv`.
-- The four preprocessing distance operations run once per backend on a fixed pair. The runner chooses the
-  two most active users in the first million rows of the sorted GeoLife file and uses at most 3,000 points per
+- Each preprocessing distance operation runs once per backend on a fixed pair. There are four such operations.
+  The runner chooses the two most active users in the first million rows of the sorted GeoLife file and uses at most 3,000 points per
   user. These cases record `order = none` and `size = fixed_pair`.
 - Standalone row-count options keep their legacy seeded-head fallback. Such runs record the file actually
   read and use `data_order = shuffled_head` when applicable.
@@ -61,14 +61,14 @@ call and records `cold_single_call: true`.
 
 The campaign uses two separate memory children.
 
-- **Cold** loads the input, collects garbage, trims the freed glibc heap, resets the peak resident-set
-  counter and calls the operation once.
+- **Cold** loads the input and collects garbage. It then trims the freed glibc heap and resets the peak
+  resident-set counter before calling the operation once.
 - **Steady** adds an untimed warm-up on a fresh copy, creates a second copy, then follows the cold sequence.
   It sets `_RJEM_MALLOC_CONF=dirty_decay_ms:0,muzzy_decay_ms:0` for the child. The setting affects the
-  Polars runtime in the pinned fastmob environment. Speed and cold memory children use the shipped allocator settings.
+  Polars runtime in the pinned fastmob environment. Speed and cold memory children use the default allocator settings.
 
-The Linux counter reads pre-call `VmRSS`, writes `5` to `/proc/self/clear_refs`, and reads `VmHWM` after the
-operation. A checkpoint records the signed RSS increase, the total peak, and the pre-call baseline. If the
+The Linux counter reads `VmRSS` before the call and writes `5` to `/proc/self/clear_refs`. After the
+operation it reads `VmHWM`. A checkpoint records the signed RSS increase, the total peak, and the pre-call baseline. If the
 counter is unavailable the memory result records that status and null values. Each unavailable or errored
 memory mode gets one retry. SparkMobility uses summed process-tree RSS because the JVM is a descendant.
 The successful kernel and process-tree methods are both accepted for checkpoint reuse.
@@ -82,7 +82,7 @@ visible floor. The GNU `time -v` whole-process RSS from the timing pass is infor
 `OPENBLAS_NUM_THREADS`, `NUMEXPR_NUM_THREADS`, and `NUMBA_NUM_THREADS` to 1. It also sets Spark's local
 core count to 1. The default pass uses the subject's normal parallelism.
 
-GNU `time -v` provides CPU utilization as (user seconds + system seconds) divided by elapsed seconds. The
+GNU `time -v` provides CPU use as (user seconds + system seconds) divided by elapsed seconds. The
 threads=1 pass includes both fastmob backends and comparison libraries that reach 1.5 on any completed
 default rung. Other comparison rows are reused with `threads1_reused`. A threads=1 result whose own ratio
 exceeds 1.2 carries `not_single_threaded`. Libraries that launch their own worker processes, such as PTRAIL
@@ -90,13 +90,12 @@ at large inputs, may exceed the thread-environment limits.
 
 ## 6. Scheduling
 
-`scripts/campaign.py` enforces the definitive run. Preflight records the CPU governor of every CPU without
-requiring a particular one (it warns when any is not `performance`, or when they change between units), and
-records the shipped turbo and SMT settings. It verifies environment pins and the memory counter. It requires
-available RAM of 20 times the largest campaign input and free disk of 10 times the inputs' total size, and records
+`scripts/campaign.py` enforces the definitive run. Preflight records the governor on each CPU and accepts any governor.
+It warns when any governor differs from `performance` or changes between units. It also records the default
+turbo and SMT settings. It verifies environment pins and the memory counter. It requires available RAM of 20 times the largest campaign input and free disk of 10 times the inputs' total size, and records
 both the required and the available bytes. The RAM factor is twice the largest peak RSS to input size ratio in the
-published Wave 1 export; the disk factor is a margin. It also refuses foreign processes averaging over 5% CPU during a 60-second sample. It rechecks host, environment IDs,
-and locked input metadata before each unit.
+published Wave 1 export. The disk factor allows extra space. Preflight also refuses foreign processes averaging
+over 5% CPU during a 60-second sample. It rechecks host, environment IDs and locked input metadata before each unit.
 
 G0 uses a separate `results_smoke/` root and includes the roughly 50k and 1M row rungs, both thread settings and
 memory modes, and a kill-and-resume check. The owner accepts the estimate before V0. The definitive unit
@@ -114,7 +113,7 @@ V0 runs each tier-1 pairing outside the measurement timer in the subject's own e
 correctness rung. It compares both fastmob backends, both input orders, and comparison-library values. The
 [parameter and tolerance table](docs/run_plan.md#8-correctness-v0-w9) specifies exact IDs and counts,
 distance and entropy tolerances, and the time and spatial bounds for matching events. Unit conversions and
-output normalization happen outside the timer. A comparison that returns a genuinely different computation
+output normalization happen outside the timer. A comparison that returns the result of a different computation
 retains its wiring and is labelled `not equivalent`. Failed comparisons and non-equivalent pairs remain
 visible in details. Only passing equivalence verdicts are eligible for exact ratios.
 
@@ -155,7 +154,7 @@ The report separates fastmob backends, environments, comparison modes, input ord
 and hosts. Each exact summary uses the largest rung per operation where both subjects completed and V0 passed.
 It reports wins, the geometric mean and range of the comparison mean divided by the fastmob mean. Cold and
 steady memory ratios have separate summaries. Observed timeouts and monotone skips appear with a rung and
-status. They carry no numerical speedup bound and do not enter geometric means.
+status. Neither gives a numerical speedup bound. Geometric means exclude both.
 
 Tables use `n/a` for an unavailable result, `>timeout` for an exceeded limit, and `*` for a digest
 disagreement in standalone tables. Plots use the recorded timing spread. Absolute timings are host-specific.
@@ -164,8 +163,8 @@ disagreement in standalone tables. Plots use the recorded timing spread. Absolut
 
 - Preparation for measures using `visits`, `collective` or `od` sorts by user and time, which can mute
   the order effect of the input file.
-- User histories vary in length. Equal user fractions do not guarantee equal row fractions across datasets.
-- Monotone skips are an execution rule for nested rungs. They provide no timing observation at the skipped rung.
+- Because user histories vary in length, equal user fractions can represent different row fractions across datasets.
+- A monotone skip is an execution rule for nested rungs and doesn't record a time at the skipped rung.
 - Resident-set deltas can understate allocation when an allocator reuses mapped pages. Process-tree sampling
   can miss a peak between samples.
 - The within-process confidence interval describes repeat calls in one process. The independent G2 probes
@@ -186,7 +185,7 @@ used by optional suites. Tests use synthetic fixtures and stubs for timers, memo
 - Preserve every timed sample, the warm-up duration, the within-process interval, the memory readings, digest and correctness verdict.
 - Preserve the ledger, G0 estimate, G1 reviews, G2 probes and superseded checkpoints separately from the export.
 
-## Implementation status
+## Harness status
 
 | Harness | Mechanism |
 |---|---|
@@ -199,7 +198,7 @@ used by optional suites. Tests use synthetic fixtures and stubs for timers, memo
 | `trajectory_hierarchy`, `next_location` | Standalone 1,800 s pipeline jobs and per-stage timing |
 | `stvd_emd`, `radius_of_gyration_30gb` | Manual extras outside the campaign |
 
-The Wave 1 implementation has fixture coverage. No definitive campaign results have been recorded.
+Fixture tests cover the Wave 1 harness. The repository has yet to record definitive campaign results.
 
 ## Adding a benchmark
 

@@ -1,6 +1,6 @@
 # Security policy
 
-This repository contains benchmark scripts and tooling; it ships no service. Relevant issues include scripts that
+This repository contains benchmark scripts and tooling. It doesn't provide a service. Relevant issues include scripts that
 download or execute remote content (`scripts/fetch_data.sh`, `scripts/setup_movetk.sh`, which pin and verify what they
 fetch), unsafe handling of file paths, and leaked credentials or personal data in the tree.
 

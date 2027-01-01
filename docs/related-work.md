@@ -1,8 +1,8 @@
 # Related work and library sources
 
 This page lists the libraries this repository compares against, where their sources and documentation live, and a
-short record of libraries that were considered but are not benchmarked. It is a source list, not a performance
-survey; capability claims about non-benchmarked libraries are limited to what the cited public pages state.
+short record of libraries that were considered but are not benchmarked. This is a list of sources and does not survey performance.
+Claims about libraries outside the benchmark come only from the cited public pages.
 
 ## Libraries benchmarked here
 
@@ -32,14 +32,13 @@ the spec tables. [coverage_matrix.md](coverage_matrix.md) summarises it.
 
 An earlier survey draft listed ten further libraries that were not installed or run here. Sources below; the
 capability notes record what the cited public pages say (MT: multi-threaded, SO: SIMD-optimised, ME: memory-efficient
-by stated design, SNA: social network analysis, RA: road-aware routing). "Not found" means no statement was located in
-the pages checked; it does not mean the capability is absent.
+by stated design, SNA: social network analysis, RA: road-aware routing). "Not found" means we located no statement in the pages checked. The library may still have the capability.
 
 | Library | Sources | Notes from public pages |
 |---|---|---|
-| MovinPy | <https://github.com/DataStories-UniPi/MovinPy> (no PyPI package found; docs ship as a PDF) | Trajectory cleaning, compression and analysis. MT/SO/ME/SNA/RA: not found |
-| MobilityDB | <https://github.com/MobilityDB/MobilityDB>, docs <https://mobilitydb.github.io/MobilityDB/stable-1.2/>, benchmark <https://github.com/MobilityDB/MobilityDB-BerlinMOD> | PostgreSQL/PostGIS extension; inherits PostgreSQL parallel query execution; GiST/SP-GiST spatiotemporal indexes. Not a routing engine |
-| MEOS | <https://github.com/MobilityDB/MEOS>, bindings <https://github.com/MobilityDB/PyMEOS> | Library of the MobilityDB temporal types; bounding-box types for pruning. Distinct from the unrelated `adonmo/meos` |
+| MovinPy | <https://github.com/DataStories-UniPi/MovinPy> (no PyPI package found; documentation is available as a PDF) | Trajectory cleaning, compression and analysis. MT/SO/ME/SNA/RA: not found |
+| MobilityDB | <https://github.com/MobilityDB/MobilityDB>, docs <https://mobilitydb.github.io/MobilityDB/stable-1.2/>, benchmark <https://github.com/MobilityDB/MobilityDB-BerlinMOD> | PostgreSQL/PostGIS extension that inherits PostgreSQL parallel query execution and uses GiST/SP-GiST spatiotemporal indexes. Not a routing engine |
+| MEOS | <https://github.com/MobilityDB/MEOS>, bindings <https://github.com/MobilityDB/PyMEOS> | Library of the MobilityDB temporal types with bounding-box types for pruning. Distinct from the unrelated `adonmo/meos` |
 | Traja | <https://github.com/traja-team/traja>, docs <https://traja.readthedocs.io/>, <https://pypi.org/project/traja/> | Animal trajectory toolkit; `batch_process` accepts `n_jobs=-1`; no routing |
 | adehabitatLT | CRAN <https://cran.r-project.org/package=adehabitatLT> | Animal movement statistics in R; no performance or network features stated |
 | moveVis | <https://github.com/16EAGLE/moveVis>, <https://movevis.org/> | Movement animation (visualisation only) |
@@ -56,4 +55,4 @@ Spark. The trackintel authors' library overview (Martin et al., 2023) was the te
 comparison table of that survey draft; this repository does not reproduce that table, and no per-library parallelism,
 SIMD or memory-efficiency verdicts are recorded here for the benchmarked libraries because they were not
 re-verified when the earlier results were removed. Measured behaviour (time, peak memory, output agreement) is what
-the suites record; see [METHODOLOGY.md](../METHODOLOGY.md).
+the suites record. See [METHODOLOGY.md](../METHODOLOGY.md).

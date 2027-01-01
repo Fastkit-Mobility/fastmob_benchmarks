@@ -19,9 +19,9 @@ spread of the timing iterations (METHODOLOGY.md, section 10).
 Measures runtime plots use two independent visual encodings:
 
 - **Dot colour identifies the library or backend.** `fastmob pandas` and `fastmob polars` are separate entries with
-  distinct colours; each comparison library receives its own colour from the comprehensive measures palette. A colour
+  distinct colours. Each comparison library gets a separate colour from the palette for the measures plots. A colour
   is not reused while a palette entry remains available.
-- **Dot marker identifies the CPU architecture combined with the input order.** The six defaults are:
+- **Dot marker identifies the CPU architecture combined with the input order.** The table lists all six defaults.
 
   | CPU + input order | Marker |
   |---|---|
@@ -34,7 +34,7 @@ Measures runtime plots use two independent visual encodings:
 
   Unknown combinations use a fallback marker.
 
-The figure carries two legends side by side, `Library` and `CPU + input order`. CPU names use the compact labels
+The figure shows two legends side by side, `Library` and `CPU + input order`. CPU names use the compact labels
 above, not full model strings.
 
 ## Layout
@@ -45,4 +45,4 @@ above, not full model strings.
 - Each metric row receives vertical space proportional to the number of dots it contains, and the dots are centred
   on the row, so dense comparisons have room for markers and error bars while sparse rows stay compact.
 - The memory figure uses the same dot-plot format.
-- Memory values below 0.1 MB are drawn at 0.1 MB (log axes cannot show 0); they are never dropped.
+- The plot retains all memory values below 0.1 MB and draws them at 0.1 MB because log axes cannot show 0.
