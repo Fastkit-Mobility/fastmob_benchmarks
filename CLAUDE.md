@@ -41,3 +41,16 @@ bands, error bars) are in `docs/plots.md`. Code: `benchmarks/plot_benchmarks.py`
 - Tests: `.venv/bin/python -m pytest -q -m "not slow" benchmarks tests`. Never run benchmarks to "check" a change.
 - Do not edit `uv.lock` or `benchmarks/environments/*.txt` by hand; regenerate them and say why.
 - Keep documentation factual: no claims that are not backed by the tree or by a recorded checkpoint.
+
+## Writing style
+
+When writing or editing prose:
+
+- Avoid AI vocabulary fingerprints: `delve`, `tapestry`, `multifaceted`,
+  `leverage`, `foster`, `underscores`, `comprehensive`, `robust`
+- Don't open with generic phrases like `In today's rapidly evolving...`
+- Skip hedging (`It's important to note...`) and filler (`in order to`)
+- Use commas or periods instead of em-dashes
+- Cut sycophantic openers: `Great question!` `Absolutely!`
+- Prefer simple words: `use` not `utilize`, `help` not `facilitate`
+- Start paragraphs with your actual point, not rhetorical wind-up
