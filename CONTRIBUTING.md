@@ -28,6 +28,9 @@ superset. Do not run benchmarks to validate a change that does not need them; te
 (`tests/synthetic.py`). If you do run benchmarks, follow the scheduling rules in METHODOLOGY.md, section 6: one
 fastmob process at a time on the machine.
 
+The Vale workflow also checks the prose in tracked Markdown files with the organization's rules. To run the same
+check on the files you commit, use `pre-commit run` (configured in `.pre-commit-config.yaml`).
+
 ## Adding a comparison library
 
 1. **Environment.** Add `benchmarks/environments/<lib>.txt`: first line `# python X.Y`, then exact `==` pins of the
