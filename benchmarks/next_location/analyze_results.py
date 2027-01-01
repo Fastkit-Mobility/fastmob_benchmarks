@@ -5,7 +5,7 @@ are already in-process, compute-only per-stage timings (see the module docstring
 of the two compute_*.py scripts and README.md's "Timing method" section).
 
 Two dataset families, kept clearly separate throughout (never mixed in one
-row/axis -- see README.md's "Two dataset families" note):
+row/axis -- see README.md's "Dataset families" section):
 - Brightkite, tiered by real complete-user count (`prepare_data.py`): n500..full,
   topping out at Brightkite's entire ~4.75M-row dataset.
 - YJMob100K, tiered by row count (`prepare_yjmob_data.py`) up to the 100M-row
@@ -155,7 +155,7 @@ def write_md(rows):
         "YJMob100K tiered by row count (100k up to the full ~111.5M-row dataset -- "
         "see `prepare_yjmob_data.py`), added to reach the 100M-row scale "
         "`../social_recast`/`../mobility_laws` already use, since Brightkite alone "
-        "tops out at ~4.75M rows. See README.md's \"Two dataset families\" section "
+        "tops out at ~4.75M rows. See README.md's \"Dataset families\" section "
         "for why they're kept separate rather than one combined size axis.\n"
     )
     lines.append(
