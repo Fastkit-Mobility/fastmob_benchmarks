@@ -8,6 +8,6 @@ permissions:
 jobs:
   vale:
     # Pinned until Fastkit-Mobility/.github#1 merges, then both become `main`.
-    uses: Fastkit-Mobility/.github/.github/workflows/vale.yml@85130d8e54d78a3a09d5d475d82f93f912a1f4bc
+    uses: Fastkit-Mobility/.github/.github/workflows/vale.yml@main
     with:
       ref: 85130d8e54d78a3a09d5d475d82f93f912a1f4bc
