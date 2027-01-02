@@ -3,24 +3,24 @@
 Current work and handoff: `docs/journal_plan.md`. Read first: `METHODOLOGY.md` (the measurement protocol; it wins on any conflict), `CONTRIBUTING.md` (dev setup, how
 to add libraries/suites), `docs/coverage_matrix.md` (what exists). Shared code is `benchmarks/_common/`.
 
-Raw results, data, environments and logs are git-ignored and created locally; never commit them or any dataset.
+Raw results, data, environments and logs are git-ignored and created locally. Never commit them or any dataset.
 The exception is the exported summaries in `published/` (CSVs, `RESULTS.md`, charts). Pre-protocol results live only at the git tag
 `pre-protocol-archive`.
 
 ## Rules
 
-- **Average, not minimum.** Tables and plots report `average_seconds` (the mean). Memory is one peak-RSS reading
+- **Report the average instead of the minimum.** Tables and plots report `average_seconds` (the mean). Memory is one peak-RSS reading
   per case and is unaffected.
 - **One fastmob benchmark process at a time, system-wide.** fastmob's polars backend is multi-threaded, so two
-  concurrent fastmob processes skew each other. This holds across suites, not just within one: do not launch several
+  concurrent fastmob processes skew each other. The limit applies across suites as well as within each one, so do not launch several
   per-suite background jobs together. Use one sequential driver (`scripts/run_campaign.sh`) for all fastmob work.
   Only after that queue is drained may single-threaded comparison-library cases run concurrently (exploratory only).
-- **Indexed vs Presorted must change the real data order.** Indexed = a genuinely unsorted file (or the seeded
+- **Indexed vs Presorted must change the real data order.** Indexed = an unsorted file (or the seeded
   shuffle of the sorted head for sub-full sizes), no presorted kwarg, for every library. Presorted = the sorted file,
-  plus `presorted=True`/`is_sorted=True` for fastmob operations that accept it. Never toggle a flag against a single
+  plus `presorted=True`/`is_sorted=True` for fastmob operations that accept it. Never toggle a flag against one
   already-sorted file. Details: METHODOLOGY.md section 2.
 - **Do not add a case-library or backend filter when backfilling** unless you mean to drop comparison-library cases:
-  those cases carry `backend=None`, so `--case-backends pandas polars` silently excludes them.
+  those cases have `backend=None`, so `--case-backends pandas polars` silently excludes them.
 - **Check coverage outside the Python runners.** The MoveTK C++ suites (`benchmarks/{outliers,simplify,preprocessing,
   jump_lengths}/movetk_cpp/`) are run by their own `run_benchmarks.py`, not by a table runner.
 
@@ -39,5 +39,18 @@ bands, error bars) are in `docs/plots.md`. Code: `benchmarks/plot_benchmarks.py`
 ## Working in this repo
 
 - Tests: `.venv/bin/python -m pytest -q -m "not slow" benchmarks tests`. Never run benchmarks to "check" a change.
-- Do not edit `uv.lock` or `benchmarks/environments/*.txt` by hand; regenerate them and say why.
+- Do not edit `uv.lock` or `benchmarks/environments/*.txt` by hand. Regenerate them and say why.
 - Keep documentation factual: no claims that are not backed by the tree or by a recorded checkpoint.
+
+## Writing style
+
+When writing or editing prose:
+
+- Avoid AI vocabulary fingerprints: `delve`, `tapestry`, `multifaceted`,
+  `leverage`, `foster`, `underscores`, `comprehensive`, `robust`
+- Don't open with generic phrases like `In today's rapidly evolving...`
+- Skip hedging (`It's important to note...`) and filler (`in order to`)
+- Use commas or periods instead of em-dashes
+- Cut sycophantic openers: `Great question!` `Absolutely!`
+- Prefer simple words: `use` not `utilize`, `help` not `facilitate`
+- Start paragraphs with your actual point, not rhetorical wind-up

@@ -1,14 +1,13 @@
 # Plan v3 (final): the definitive benchmark run
 
-Status **Wave 1 harness implemented; G0 passed; definitive measurements pending owner acceptance of the estimate.**
-The [methodology](../METHODOLOGY.md) and [coverage matrix](coverage_matrix.md) describe the current harness. v2 was audited by an independent Opus pass ("implement after fixes"); section 14
-maps every finding to its fix. Facts below marked "observed" were read on this host on 2026-12-03.
+Status: **the Wave 1 harness is in place and G0 passed.** Definitive measurements are pending owner acceptance of the estimate.
+The [methodology](../METHODOLOGY.md) and [coverage matrix](coverage_matrix.md) describe the current harness. An independent Opus audit of v2 recommended proceeding after fixes. Section 14 maps every finding to its fix. Facts below marked "observed" were read on this host on 2026-12-03.
 
 ## 1. Goal and non-goals
 
 Goal: one complete, resumable, single-host run of every comparable function, fastmob 0.3.4 against every comparison
 library, published as CSVs plus `RESULTS.md` (`published/`) with raw checkpoints archived on Zenodo. Wave 1 (core
-comparison suites) is published after G1; wave 2 (staged suites and extras) follows with the same machinery.
+comparison suites) is published after G1. Wave 2 (staged suites and extras) follows with the same tools.
 
 Non-goals: no new libraries or functions; no hand-written modin/dask/duckdb baselines (fastmob input backends only:
 pandas, polars, and a pyarrow probe in wave 2); no cross-host claim (a second host comes later; results are host-keyed and
@@ -28,7 +27,7 @@ measurement-code hash and the data are unchanged.
 | Governor | `schedutil` | recorded, not required |
 | Other load | 3 `trunk(...) daemon launch` processes at ~100% CPU each (since Sep 2); a vLLM `EngineCore` (~16% CPU, 7 GB RSS) | no foreign process above 5% CPU over a 60 s sample; **these must be stopped by the owner** |
 | RAM / disk | 251 GB total, 223 GB available; 20 TB free on `/mnt/raid5` | available RAM >= 20 x the largest input; free disk >= 10 x the inputs' total size |
-| Interpreters | no `.venvs/` and no `<LIB>_PYTHON` set; envs exist at `<repo>/<lib>/.venv` (Python 3.11.15; sparkmobility 3.12.12) | every library resolves through `benchmarks/_common/env.py::resolve_python` (export `<LIB>_PYTHON`, or recreate `.venvs/` with `scripts/setup_benchmark_env.sh`); as observed, every comparison case would be recorded `skipped: venv python not found` |
+| Interpreters | `.venvs/` was absent and `<LIB>_PYTHON` was unset. Environments exist at `<repo>/<lib>/.venv` (Python 3.11.15, except sparkmobility at 3.12.12) | every library resolves through `benchmarks/_common/env.py::resolve_python` (export `<LIB>_PYTHON`, or recreate `.venvs/` with `scripts/setup_benchmark_env.sh`); as observed, every comparison case would be recorded `skipped: venv python not found` |
 | Env pins | `benchmarks/environments/<lib>.txt` (`sparkmobility.frozen.txt` for Spark) | each interpreter's installed `name==version` set matches its pin file |
 | Memory counter | | `/proc/self/clear_refs` writable (else every memory value is `unavailable`) |
 | Code | `docs/run_plan.md` untracked | measurement-code files clean (doc changes are allowed) |
@@ -41,8 +40,8 @@ a change in host or any `env_id` stops the run, and a change in governor is warn
 ## 3. Identity, currentness and layout
 
 **env_id** (W1) = `<dist>-<version>+<h8>`, where `h8` is the first 8 hex of sha256 over the interpreter's Python
-version and its sorted installed `name==version` list (read with `importlib.metadata`, once per run). fastmob rows carry
-fastmob's `env_id` (it covers polars, pandas, numpy); comparison rows carry their own library's `env_id` only.
+version and its sorted installed `name==version` list (read with `importlib.metadata`, once per run). fastmob rows record
+fastmob's `env_id` (it covers polars, pandas, numpy). Comparison rows record only the `env_id` of the comparison library.
 
 **Measurement-code hash** = sha256 over `benchmarks/_common/**` (including `cpp/bench_protocol.hpp`), every runner and
 child script the stage uses (`benchmarks/<suite>/run_table_benchmarks.py`, staged suites' `compute_*.py`/`utils.py`,
@@ -111,12 +110,12 @@ seven single-library operations; B1 missed `work_location`, `mean_square_displac
 Built before the data lock by `scripts/build_user_ladder.py` (registered in `scripts/data_manifest.json`). One seeded
 permutation of user ids per dataset (seed in `campaign_plan.json`); rung *n* = the first *n* users of the permutation, so
 rungs are nested. Each rung is written twice under `<campaign root>/ladder/`: `<ds>_<rung>_sorted.csv` (by user, time) and
-`<ds>_<rung>_unsorted.csv` (a seeded row shuffle of the same rows), so **Indexed always reads a genuinely unsorted
-on-disk file and both orders process identical rows**; the `shuffled_head` path is removed. `<campaign root>/ladder/ladder.json`
+`<ds>_<rung>_unsorted.csv` (a seeded row shuffle of the same rows), so **Indexed always reads an unsorted file from disk, and both orders process the same rows**.
+The plan removes the `shuffled_head` path. `<campaign root>/ladder/ladder.json`
 records seed, permutation sha256, user-id-set sha256, user count, row count and file sha256 per rung. The full GeoLife rung
 reuses the existing pair. The full Brightkite rung reuses `brightkite_users_full.csv` for Presorted and uses a seeded row
-shuffle of that entire file for Indexed. The builder writes `brightkite_b51406_unsorted.csv` under the campaign ladder,
-registers it in the ladder manifest, and includes it in the data lock. All libraries, both orders and SparkMobility
+shuffle of that entire file for Indexed. The builder writes `brightkite_b51406_unsorted.csv` under the campaign ladder. It then
+registers the file in the ladder manifest and includes it in the data lock. All libraries, both orders and SparkMobility
 (parquet per rung, wave 2) read the same logical rows.
 
 | Dataset | Users / rows (observed) | Measured rungs (users) | Auxiliary rungs |
@@ -131,13 +130,13 @@ Row counts per rung are whatever the seed yields; they are recorded and reported
 
 - Indexed (`raw`) = the rung's unsorted file, no flag, every library. Presorted (`sorted`) = the rung's sorted file plus
   the flag for every fastmob function whose pinned signature accepts one. Observed in fastmob 0.3.4 by signature
-  introspection: `is_sorted` in `preprocessing.filter`, `segment`, `simplify`; `presorted` in
-  `preprocessing.trajectory_to_od`, `trajectory_to_trips`; no measures function accepts either. Keyed by the fastmob
-  **function**, not the operation name, so `outlier_*` (which call `filter`) and every `segment_*`/`simplify_*` get it;
-  today `PRESORTED_KWARG_NAME` maps only `filter`. The checkpoint records `presorted_kwarg` (name or null).
+  introspection: `is_sorted` in `preprocessing.filter`, `segment` and `simplify`, and `presorted` in
+  `preprocessing.trajectory_to_od` and `trajectory_to_trips`. Measures functions don't accept these flags. The runner
+  looks up the flag by fastmob **function** regardless of the operation name. That gives the flag to `outlier_*`
+  (which call `filter`) and every `segment_*`/`simplify_*`. Today `PRESORTED_KWARG_NAME` maps only `filter`. The checkpoint records `presorted_kwarg` (name or null).
 - **Adjacent pairs.** Indexed and Presorted of one case (same operation, library, backend, rung, threads, phase) run back
-  to back. Which runs first = bit 0 of sha256(`plan seed` + case key without order); recorded as `pair_first` and
-  `pair_position`. Runner changes: preprocessing `build_cases` (today fastmob emits raw-pandas, raw-polars, sorted-pandas,
+  to back. Bit 0 of sha256(`plan seed` + case key without order) determines which runs first.
+  The runner records `pair_first` and `pair_position`. Runner changes: preprocessing `build_cases` (today fastmob emits raw-pandas, raw-polars, sorted-pandas,
   sorted-polars; comparison libraries are already raw/sorted adjacent); measures gains `--order both` (today one order
   per invocation, and `run_campaign.sh` calls it twice); sparkmobility `build_cases` loops order outermost and stages
   stays per (library, order), so both orders are staged before the pair.
@@ -149,7 +148,7 @@ Row counts per rung are whatever the seed yields; they are recorded and reported
 
 ### 4.4 Backends and threads
 
-- fastmob: pandas and polars, each reported and headlined separately; pyarrow only if the wave-2 probe (W8) accepts it.
+- fastmob: pandas and polars, each reported and headlined separately. Include pyarrow only if the wave-2 probe (W8) accepts it.
   Same rule for any library with several modes (MoveTK whole-process vs operation, Spark core counts).
 - Thread variables for `--threads 1`: `POLARS_MAX_THREADS`, `RAYON_NUM_THREADS`, `OMP_NUM_THREADS`, `MKL_NUM_THREADS`,
   `OPENBLAS_NUM_THREADS`, plus `NUMEXPR_NUM_THREADS`, `NUMBA_NUM_THREADS`; one definition in `common_runner` (today
@@ -168,23 +167,23 @@ Row counts per rung are whatever the seed yields; they are recorded and reported
   seed) labelled **within-process**; it is reported, never used for pass/fail.
 - Memory, two modes, each in its own fresh child (W3): **cold** = load, `gc`, `malloc_trim`, reset VmHWM, one call, no
   warm-up; **steady** = warm-up on a copy, second copy, `gc`, `malloc_trim`, reset, one call. Both memory children set
-  `_RJEM_MALLOC_CONF=dirty_decay_ms:0,muzzy_decay_ms:0` (steady per owner decision; cold too, so the two modes differ only
-  by the warm-up). It affects polars only: the polars runtime `.so` carries jemalloc symbols, fastmob's `_core.so` has
-  none (observed). Timing children run the allocator as shipped. Spark keeps `psutil_tree_peak_over_pre_call` for both
-  modes; `network` has cold only (one call yields time and memory).
+  `_RJEM_MALLOC_CONF=dirty_decay_ms:0,muzzy_decay_ms:0`. The owner specified this for steady mode, and cold mode
+  also uses it to keep the settings the same except for the warm-up. It affects only polars. We observed jemalloc
+  symbols in the polars runtime `.so` and found none in fastmob's `_core.so`. Timing children use the allocator's
+  default settings. Spark keeps `psutil_tree_peak_over_pre_call` for both modes. The `network` runner has only cold
+  mode, with one call yielding time and memory.
 
 ### 4.6 Timeouts, monotone skip, censoring
 
 - One limit, **1800 s per child process** (speed child: load + warm-up + 5 calls; each memory child; each unmeasured
   staging child), every suite and library. Changes: measures 900 -> 1800; sparkmobility case 10800 and stage 21600 ->
   1800; trajectory_hierarchy fastmob 300 -> 1800; next_location fastmob 600 and YJMob 3600 -> 1800; social_recast
-  7200 -> 1800; `process_bench` default 600 -> 1800.
+  7200 -> 1800. The `process_bench` default also changes from 600 to 1800.
 - **Monotone skip.** After a timeout at rung *s* for (suite, operation, library, backend, env_id, order, threads, phase or
   memory mode), every larger rung is written `status: skipped`, `reason: censored by timeout at <s>`,
   `censored_by_rung: <s>`, without running. This scheduling rule uses nested rungs. Errors (including OOM) do not censor.
 - **Timeout diagnostics.** The timing child prints a heartbeat after load and after every call (W4). On timeout the
-  parent stores the completed call times and the timeout status. An observed timeout or a monotone skip carries no
-  numerical speedup bound.
+  parent stores the completed call times and the timeout status. Neither an observed timeout nor a monotone skip provides a numerical speedup bound.
 
 ## 5. Precedence (single order, outermost first)
 
@@ -199,8 +198,8 @@ Row counts per rung are whatever the seed yields; they are recorded and reported
 9. **order pair** (seeded first member, then the other)
 10. **memory mode** (cold, then steady; memory phase only)
 
-A *stage* fixes levels 4-5 (and the suite); a *unit* = stage x threads x phase, named `A1/d/speed`, `A1/t1/mem`. The ledger
-tracks units.
+Each *stage* fixes levels 4-5 and the suite. Combining a stage with a thread setting and phase defines a *unit*. Unit names
+include `A1/d/speed` and `A1/t1/mem`. The ledger tracks units.
 
 ## 6. Stages and units
 
@@ -241,32 +240,33 @@ Wave 2 (W7, W8, W6-Spark, extras), same precedence, own G0 in `results_smoke/` f
    `ok` cases and merges into the same file, never touching timing fields. `unavailable` or `error` in a memory mode is
    retried once by the next memory unit (`memory_attempts`), then settled.
 3. **Monotone skip** is decided at case planning from current checkpoints (section 4.6).
-4. **Staged inputs**: Spark subsets and stays, and staged-suite predecessor outputs, live in
-   `<root>/stage/<suite>/<input_sha12>/`; keyed by the input file's sha, so smoke never feeds the real run and a changed
-   input never reuses a cache. Today Spark uses `data/.sparkmobility_stage` keyed by order and size only.
+4. **Staged inputs.** Runners store Spark subsets and stays along with staged-suite predecessor outputs in
+   `<root>/stage/<suite>/<input_sha12>/`, keyed by the input file's sha. This keeps smoke outputs out of the real run,
+   and a changed input gets a new cache directory. Today Spark uses `data/.sparkmobility_stage` keyed by order and size only.
 5. **Ledger** (`campaign_state/ledger.json`): plan sha, data-lock sha, code hash, accepted drift, host facts, env_ids,
    derived multi-threaded set, G0 estimate, gate results, per unit `pending|running|done|partial|failed` with counts and
    timestamps. A unit is `done` when every expected case (from the runner's `--list-cases`) is settled, computed from
    checkpoints, never from the ledger. `campaign.py run` resumes at the first unit not done; a crash loses at most the
    case in flight.
 6. **Lock**: host-wide `fcntl.flock` on `$FASTMOB_BENCH_LOCK` (default `${XDG_RUNTIME_DIR:-/tmp}/fastmob_bench.lock`),
-   released by the kernel when the holder dies (no stale-pid logic). The holder writes pid + nonce and exports
+   released by the kernel when the process holding it exits (no stale-pid logic). The holder writes pid + nonce and exports
    `FASTMOB_BENCH_LOCK_TOKEN`; `campaign.py`, `run_campaign.sh`, `sparkmobility/run_all.sh` (replacing its `pgrep`), staged
    `run_suite.sh`, MoveTK `run_benchmarks.py` and every runner `main()` proceed only with a matching token or by taking the
    lock themselves. `--child-mode` invocations (runners re-invoke themselves) are exempt. Smoke and real runs share it.
-7. **Smoke isolation (W12)**: G0 writes only to `results_smoke/` (stage caches included); `campaign.py run` and
+7. **Smoke isolation (W12)**: G0 writes only to `results_smoke/`, including the stage caches. `campaign.py run` and
    `export_results.py` refuse that root.
 
 ## 8. Correctness (V0, W9)
 
 `benchmarks/correctness/` runs each tier-1 function once per library in that library's interpreter on `gcheck10k` /
-`bcheck10k`, both orders and both fastmob backends, writes a normalised output (per-user values or matched events), and
-compares outside any timer. Verdicts go to `<root>/correctness/<host>/<fastmob env_id>/verdicts.json`, keyed by
-(function, library, library env_id); they are re-run on any version change (minutes). Also checked: fastmob pandas vs
-polars, and fastmob Indexed vs Presorted, must agree within the same tolerance. A pair that fails is flagged, kept in the
+`bcheck10k`. It covers both orders and both fastmob backends. The runner writes a normalised output (per-user
+values or matched events) for comparison outside any timer. Verdicts go to
+`<root>/correctness/<host>/<fastmob env_id>/verdicts.json`, keyed by (function, library, library env_id). The
+checks are re-run on any version change and take minutes. The checks also require fastmob's pandas and polars backends, and its Indexed and Presorted inputs, to
+agree within the same tolerance. A pair that fails is flagged, kept in the
 CSV (`correctness = fail`) and excluded from the headline.
 
-Tolerances: integers, ids, labels exact; user sets exact; haversine distances rel 1e-3 (covers Earth radii 6371.0 /
+Integers, ids, labels and user sets must match exactly. Haversine distances use rel 1e-3 (covers Earth radii 6371.0 /
 6371.0088 / 6372.8) and abs 1e-6 km; entropies, frequencies, ratios rel 1e-6, abs 1e-9; time deltas 1 ms; event outputs
 (filter, compress, stays, segments, simplify, interpolate) row count within 1% and >= 99% of fastmob rows matched (same
 user, |dt| <= 1 s, distance <= 1 m). Units are converted by the comparator, never inside a timed call.
@@ -302,20 +302,20 @@ computation, flagged and excluded unless re-wired.
 
 | Id | Change (files) | Test (never runs a benchmark) | Effort | Depends |
 |---|---|---|---|---|
-| W1 | env_id and code hash (`_common/metadata.py`); `checkpoint_state`, versioned `checkpoint_path`, `superseded/` move, Spark psutil method accepted (`_common/runner.py`); adopt in `preprocessing`, `measures`, `sparkmobility` `run_table_benchmarks.py` | dict/tmp-dir fixtures: fastmob version change -> new path, comparison path unchanged; code-hash change -> stale and moved; Spark checkpoint current; iterations != 5 stale | 2 d | - |
+| W1 | env_id and code hash (`_common/metadata.py`); `checkpoint_state`, versioned `checkpoint_path`, `superseded/` move, Spark psutil method accepted (`_common/runner.py`); adopt in `preprocessing`, `measures`, `sparkmobility` `run_table_benchmarks.py` | dict/tmp-dir fixtures: fastmob version change -> new path, comparison path unchanged. A code-hash change marks the checkpoint stale and moves it. The Spark checkpoint remains current. A checkpoint is stale when iterations != 5. | 2 d | - |
 | W2 | `--phase`, `phases_done`, per-mode `memory_status`, one memory retry, in the three runners' `measure_case`/`run_suite` | `run_timed_child` monkeypatched to canned dicts: speed then memory leaves timing fields identical; `unavailable` retried once then settled | 2 d | W1 |
-| W3 | cold/steady memory children (`_common/measure.py`, `runner.child_payload`, the three runners' memory branches, e.g. `preprocessing:822-828`); `_RJEM_MALLOC_CONF` in memory children only | stub call counter with `measure_peak_rss` monkeypatched: cold calls once, steady twice; env contains both decay settings for memory children, absent for timing | 1.5 d | W2 |
+| W3 | cold/steady memory children (`_common/measure.py`, `runner.child_payload`, the three runners' memory branches, e.g. `preprocessing:822-828`); `_RJEM_MALLOC_CONF` in memory children only | Monkeypatch `measure_peak_rss` and use a stub call counter to check that cold calls the operation once and steady calls it twice. Check that both decay settings are present in memory children and absent in timing children. | 1.5 d | W2 |
 | W4 | bootstrap CI (`summarize_times`); heartbeat lines in `time_calls` and their parsing; `time -v` user/sys/elapsed parsing and `cpu_ratio`; 1800 s defaults; `monotone_skip` helper | fixed-seed CI value; canned stdout -> completed call times; canned stderr -> ratio; fixture with a timeout at g20 -> g60/full skipped | 2 d | W1 |
 | W5 | export (`_common/results_export.py`, `scripts/export_results.py`): version/env/code-hash/CI/cpu-ratio/correctness/censor columns; layout parsing; pairing per (fastmob env, backend) x (library env, mode), no min-over-backends (today `comparisons()` takes fastmob's fastest backend); exact vs censored headline; threads1-reuse flags; multi-host; refuse `results_smoke/` | fixtures: two fastmob versions share one comparison row; timeout is listed without a ratio outside the geomean; both backends headlined; smoke root refused | 3 d | W1, W4, W9 schema |
-| W6 | `scripts/build_user_ladder.py` + manifest entries + `_common/datasets.py` ladder resolution; preprocessing/measures `--rungs`, rung in checkpoint names, `data_file` = file actually read (today preprocessing records the unsorted file's sha for shuffled heads of the sorted file, `:957/:1001`); +1 d wave 2: Spark parquet per rung and `input_paths` from the ladder (today Indexed sub-full Spark input is the head of the unsorted file, a different user set) | builder on `tests/synthetic.py` data: nested user sets, identical rows across orders, reproducible from seed, `ladder.json` fields; runner resolves rung -> file and sha | 3 d (+1) | - |
+| W6 | `scripts/build_user_ladder.py` + manifest entries + `_common/datasets.py` ladder resolution; preprocessing/measures `--rungs`, rung in checkpoint names, `data_file` = file actually read (today preprocessing records the unsorted file's sha for shuffled heads of the sorted file, `:957/:1001`); +1 d wave 2: Spark parquet per rung and `input_paths` from the ladder (today Indexed sub-full Spark input is the head of the unsorted file, a different user set) | Use `tests/synthetic.py` data to check that the builder nests user sets, produces identical rows across orders and reproduces them from the seed. Check the fields in `ladder.json` and that the runner resolves each rung to its file and sha. | 3 d (+1) | - |
 | W7 | wave 2: `trajectory_hierarchy`, `next_location` get `run_table_benchmarks.py` on `common_runner`: one child per stage; predecessor output from an unmeasured `--child-mode stage` child written to `<root>/stage/...` (each library consumes its own predecessor; sha recorded); N = 5, 1800 s, `--threads`, phases (per-stage memory becomes valid), ladder rungs, `skipped: input absent` for missing YJMob tiers (today `run_suite.sh` logs a non-zero exit and the tier silently disappears from `analyze_results.py`); `run_suite.sh` becomes a wrapper | stub stage functions on synthetic data: resume after kill, missing input recorded | 5 d | W1-W4, W6 |
 | W8 | wave 2: `scripts/probe_backends.py` calls each tier-1 fastmob function with a pyarrow table on synthetic data; accepted -> `--backend pyarrow` | stub function that rejects -> `n/a` recorded | 0.5 d | - |
-| W9 | `benchmarks/correctness/` (runner, comparator, tolerance table, verdicts) and the P/R wiring fixes of section 8 | comparator on synthetic frames: planted wrong value, unit conversion, tolerance edges, user-set mismatch | 5-8 d | W6, W14 |
+| W9 | `benchmarks/correctness/` (runner, comparator, tolerance table, verdicts) and the P/R wiring fixes of section 8 | Test the comparator on synthetic frames with a planted wrong value and a user-set mismatch. Check unit conversion and the tolerance boundaries. | 5-8 d | W6, W14 |
 | W10 | preflight facts (`_common/metadata.py`: governor per CPU, turbo, SMT); single `THREAD_LIMIT_ENV` with `NUMEXPR`/`NUMBA`; Spark cores 1 under threads 1; interpreter and pin checks; `clear_refs` check | stubbed sysfs tree; env dict; Spark argv | 1 d | - |
 | W11 | `scripts/campaign.py`: `plan --freeze`, `ladder`, `lock-data`, `preflight`, `status`, `run [--unit] [--until]`, `probe` (G2), `estimate` (G0), `--accept-drift`; ledger; lock + token; `--list-cases` on every runner; `run_campaign.sh` and runner entry points honour the lock | fake runner script writing checkpoints: kill after 3 cases, rerun runs only the rest; lock refusal; child-mode exempt; plan-sha mismatch refused | 5 d | W1, W2, W4, W6, W10, W12, W14 |
 | W12 | `results_smoke/` root including stage caches; export and `run` refuse it | export ignores smoke root | 0.5 d | W1 |
 | W13 | METHODOLOGY (section 11 list), `coverage_matrix.md`, README: what each runner supports | doc-vs-code check (flags, defaults, timeouts) | 1 d | all |
-| W14 | order axis: pair-adjacent `build_cases` in the three runners with seeded first member; measures `--order both` and a single call in `run_campaign.sh`; presorted flag by fastmob function; `distance_*` once per backend with `order = none` | case list adjacency and seed determinism; flag injected for every function whose (stubbed) signature accepts it; distance cases carry no order or size | 2 d | W6 |
+| W14 | order axis: pair-adjacent `build_cases` in the three runners with seeded first member; measures `--order both` with one call in `run_campaign.sh`; presorted flag by fastmob function; `distance_*` once per backend with `order = none` | case list adjacency and seed determinism; flag injected for every function whose (stubbed) signature accepts it; distance cases have neither order nor size | 2 d | W6 |
 
 Effort: wave 1 = 28-31 days, wave 2 = 6.5 days, about 35-38 days in total (the audit's estimates plus W14).
 **Critical path** to the first measured unit: W6 -> W14 -> W9 -> V0 (10-13 days), in parallel with
@@ -323,14 +323,14 @@ W1 -> W2 -> W4 -> W11 -> G0 (11 days); W3, W5, W10, W12, W13 fit beside them (W5
 
 ## 10. Gates
 
-- **G0 smoke** (`results_smoke/`): every wave-1 unit at `gsmoke`/`bsmoke` and at `gprobe1M`/`bprobe1M`, N = 5, both
-  memory modes, both thread settings, plus one forced kill-and-resume. Passes when every unit reaches `done` with only
+- **G0 smoke** (`results_smoke/`). Run every wave-1 unit at `gsmoke`/`bsmoke` and `gprobe1M`/`bprobe1M`.
+  Use N = 5 with both memory modes and both thread settings. Force one kill-and-resume. G0 passes when every unit reaches `done` with only
   explained skips. **Estimate**: per (operation, library, backend, order) fit t = a n^b from the smoke and 1M points,
   b clipped to >= 1; predict each rung from its recorded row count; a child predicted above 1800 s counts 1800 s and
   censors larger rungs. Report the estimate, a pessimistic estimate (b = 3), and the hard bound
-  (cases x children x 1800 s minus monotone skips). Written to the ledger; the owner accepts it before V0.
+  (cases x children x 1800 s minus monotone skips). Record the estimate in the ledger for the owner to accept before V0.
 
-G0 passed 2026-12-06 23:08 UTC. Estimates below are seconds from the isolated smoke and 1M-row probes; pessimistic uses b = 3. The hard bound is the driver calculation. These are projections, not measured campaign durations.
+G0 passed 2026-12-06 23:08 UTC. The durations below are projections in seconds based on the isolated smoke and 1M-row probes. The pessimistic estimate uses b = 3. The driver calculates the hard bound.
 
 | Unit | Estimate (s) | Pessimistic (s) | Hard bound (s) |
 |---|---:|---:|---:|
@@ -352,17 +352,17 @@ G0 passed 2026-12-06 23:08 UTC. Estimates below are seconds from the isolated sm
 | B2/t1/speed | 31214 | 103605 | 820800 |
 
 - **V0 correctness**: verdicts for every tier-1 pair; P and R fixes landed before V0 freezes; failing pairs are flagged
-  and excluded from the headline; fastmob backend and order-invariance checks must pass (a failure stops the campaign).
-- **G2 stability** (after `A2/d/speed`, repeated before publication): three probe cases fixed in `campaign_plan.json`
-  (each with mean >= 1 s, mixing fastmob pandas, fastmob polars and one comparison library), each re-run in 3 fresh
-  speed children written to `probes/`. Pass: every repeat mean within +/-5% of the checkpoint mean. Failure stops the run
-  until the host cause is found; the affected unit is re-run.
+  and excluded from the headline. A failure in fastmob backend or order-invariance checks stops the campaign.
+- **G2 stability** (after `A2/d/speed`, repeated before publication). The plan fixes three cases in
+  `campaign_plan.json`, one for each fastmob backend (pandas and polars) and one for a comparison library.
+  Each must have a mean >= 1 s. Re-run each case in 3 fresh speed children and write the results to `probes/`. Pass: every repeat mean within +/-5% of the checkpoint mean. Failure stops the run
+  until the cause on the host is found. Re-run the affected unit.
   Owner-approved amendment (2026-12-09): the two originally fixed fastmob probes measured below one second and could
   not be repeated under this gate. Replace them with raw g182 compression for pandas and polars, selected after observing
-  the A1 results; retain the scikit-mobility probe. Preserve the original failed gate and record the amendment in the
+  the A1 results. Retain the scikit-mobility probe. Preserve the original failed gate and record the amendment in the
   ledger. All three amended probes must pass three fresh repeats before continuing.
-  Owner waiver: after the amended G2 failed, the owner explicitly directed skipping the initial G2 gate and continuing;
-  its failure remains recorded and must be disclosed with results. The final G2 and other gates still apply.
+  Owner waiver: after the amended G2 failed, the owner explicitly directed skipping the initial G2 gate and continuing.
+  The failure stays on record and must be disclosed with the results. The final G2 and other gates still apply.
 - **G1 review**: inspect the first export after `A1/d/speed` for correctness exclusions and output disagreements. After
   the last wave-1 unit, export to a staging directory and check correctness exclusions, digest
   disagreements, Presorted slower than Indexed by more than 20% on a flagged fastmob function, `not_single_threaded`
@@ -370,23 +370,23 @@ G0 passed 2026-12-06 23:08 UTC. Estimates below are seconds from the isolated sm
 
 ## 11. METHODOLOGY.md updates (W13)
 
-- Section 1: case key adds rung, env_id, code hash; one host-wide lock.
+- Section 1 adds rung, env_id and code hash to the case key and specifies one host-wide lock.
 - Section 2: user ladder replaces the head ladder; Indexed is always an on-disk unsorted file (`shuffled_head` removed;
   today preprocessing writes `data_order = unsorted_file_or_shuffled_head`, not the values the text lists); flag list per
-  fastmob function for 0.3.4; `distance_*` has no order or size axis; data lock.
-- Section 3: N = 5 fixed; within-process bootstrap CI; 1800 s per child; heartbeats; monotone skip; timeout diagnostics;
-  seeded pair alternation.
+  fastmob function for 0.3.4. Describe the data lock and the omission of order and size axes for `distance_*`.
+- Section 3 fixes N = 5 and gives each child 1800 s. Describe within-process bootstrap CI, heartbeats,
+  monotone skips, timeout diagnostics and seeded pair alternation.
 - Section 4: cold and steady modes; jemalloc decay settings and that they affect polars only; memory retry; psutil
   method accepted for Spark.
 - Section 5: `NUMEXPR`/`NUMBA`; threads pass limited to fastmob and multi-threaded libraries, reuse flag, Spark one core,
   PTRAIL multiprocessing caveat.
 - Section 6: `campaign.py`, lock, unit order (section 5 of this plan).
-- Section 7: value-level V0 with tolerance and parameter tables; exclusion rule.
+- Section 7 describes value-level V0 and the exclusion rule and includes tolerance and parameter tables.
 - Section 8 and 13: env_id, code hash, plan sha, data lock, currentness definition, versioned layout.
 - Section 9: staged pipelines run one child per stage and record memory (wave 2).
 - Section 10: headline rules of section 12 (removes "fastmob (its faster backend)" and "fastest completed library").
-- Section 11: drop the shuffled-head limitation; add per-rung row-count variability and censoring caveats.
-- Implementation-status table and `coverage_matrix.md` (orders, rungs, timeouts per suite).
+- In section 11, replace the shuffled-head limitation with caveats about per-rung row-count variability and censoring.
+- Harness status table and `coverage_matrix.md` (orders, rungs, timeouts per suite).
 
 ## 12. Reporting and headline
 
@@ -406,7 +406,7 @@ G0 passed 2026-12-06 23:08 UTC. Estimates below are seconds from the isolated sm
 | Risk | Mitigation |
 |---|---|
 | Host load (observed daemons, vLLM) or governor | preflight refuses; re-checked per unit |
-| Many tier-1 pairs are N | reported as such; re-wiring after V0 changes the code hash, so wiring is frozen at V0 |
+| Many tier-1 pairs are N | Report pairs marked N. Freeze wiring at V0 because rewiring changes the code hash |
 | Measurement-code change after publication breaks 0.3.4 vs 0.3.5 comparability | freeze measurement code after G0; a later change requires re-running the older fastmob version for comparisons |
 | Comparison libraries censored at large rungs | that is the result; censored list makes it explicit |
 | Spark staging at full GeoLife over 1800 s | dependent cases recorded `timeout` with reason "prerequisite stage" |

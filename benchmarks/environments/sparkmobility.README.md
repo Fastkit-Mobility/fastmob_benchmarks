@@ -21,7 +21,7 @@ interpreter not found ...`) and still runs the fastmob cases.
 
 The TestPyPI 1.0.1 wheel has an older layout (no `ClusterStayDetection`), so
 use the GitHub commit above. The commit and asset names were checked against
-the GitHub API on 2026-11-30; the JAR URL is
+the GitHub API on 2026-11-30. The JAR URL is
 `https://github.com/humnetlab/sparkmobility-scala/releases/download/v1.0.0/sparkmobility-1.0.0.jar`.
 
 ## Setup recipe
@@ -63,7 +63,7 @@ benchmarks/sparkmobility/run_all.sh --size -1 --iterations 3 --orders raw sorted
 
 Staged intermediates go to `$SPARKMOBILITY_STAGE_DIR`, default
 `<data dir>/.sparkmobility_stage`. Spark defaults to 40 cores / 128 GB
-(`--spark-cores`, `--spark-memory-gb`); lower them on smaller hosts.
+(`--spark-cores`, `--spark-memory-gb`). Lower these limits on smaller hosts.
 
 ## Not covered
 

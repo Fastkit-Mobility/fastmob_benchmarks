@@ -1,29 +1,27 @@
 # trajectory_hierarchy: trackintel vs. fastmob (nightly) hierarchy benchmark
 
-Speed comparison of the trackintel-style trajectory hierarchy —
-`Positionfixes -> Staypoints -> Triplegs -> Trips -> Tours` (+ `Locations`) — between
-trackintel (the library this data model is named after and modeled on) and fastmob's own
-reimplementation of it, which currently only exists on the `nightly` branch (see
-the fastmob docs for how this feature relates to trackintel). This benchmark was
-added to compare the two implementations directly.
+This benchmark directly compares how fast trackintel and fastmob process the trajectory
+hierarchy (`Positionfixes -> Staypoints -> Triplegs -> Trips -> Tours` plus `Locations`).
+The data model is named for and based on trackintel. fastmob's version is currently
+available only on the `nightly` branch. See the fastmob docs for how it relates to
+trackintel.
 
 ## Why GeoLife, not Brightkite
 
 Every other benchmark in this repo (`../jump_lengths/`) uses the Brightkite check-in dataset.
-This one uses **GeoLife** instead: 182 real users, real dense GPS traces (points every 1-5
-seconds), confirmed **24,876,978 rows** across the full dataset (`prepare_data.py`'s own
-output). Staypoint-detection distance/time thresholds (both libraries' `dist_threshold`/
+This benchmark uses **GeoLife**, which records dense GPS traces from 182 real users
+with points every 1-5 seconds. The output of `prepare_data.py` confirms that the full
+dataset has **24,876,978 rows**. Staypoint-detection distance/time thresholds (both libraries' `dist_threshold`/
 `spatial_radius_km`, `time_threshold`/`minutes_for_a_stop`) were designed for continuous GPS
-tracking, not sparse check-ins — GeoLife is the domain-correct real dataset for this specific
-comparison, and it clears "millions of data points" on its own with zero synthetic
-replication.
+tracking. Sparse check-ins don't match that use case. GeoLife provides continuous GPS
+traces and millions of data points without synthetic replication.
 
 ## Sizing: by user count, not row count
 
 `prepare_data.py` tiers by **cumulative complete users** (`n5`, `n20`, `n60`, `full` = all 182
-users), not `.head(n)` row slicing like `jump_lengths` — cutting a user's trajectory
-mid-stream would create spurious "trip never returns"/"never reaches a staypoint" artifacts,
-since every stage here is a per-user grouped operation over a *continuous* timeline. Actual
+users). The `.head(n)` row slicing used by `jump_lengths` could cut a user's trajectory
+mid-stream. Each stage groups by user and assumes a *continuous* timeline, so a cut
+could make it look as if a trip failed to return or ended before a staypoint. Actual
 row counts per tier (from a real `prepare_data.py` run):
 
 | Tier | Users | Rows |
@@ -60,8 +58,8 @@ than relying on each library's own default:
 `no_data_for_minutes` to `1e12` (effectively disabled) while trackintel defaults
 `gap_threshold=15`; leaving fastmob's default in place inflated its staypoint count ~10x
 relative to trackintel's in early testing of this benchmark (3,928 vs. 408 staypoints at the
-`n5` tier) purely from that parameter mismatch, not a real algorithmic difference — passing
-`no_data_for_minutes=15.0` explicitly closed that gap almost exactly (407 vs. 408).
+`n5` tier). The parameter mismatch accounted for the inflated count. With
+`no_data_for_minutes=15.0`, fastmob found 407 staypoints and trackintel found 408.
 
 ## Findings from initial testing (n5 tier, 1 iteration)
 
@@ -73,38 +71,35 @@ relative to trackintel's in early testing of this benchmark (3,928 vs. 408 stayp
 | Trips | 4,145 | 388 |
 | Tours | 61 | 72 |
 
-Staypoints/Locations match closely once parameters are aligned (see above) — a strong
-cross-validation signal that the two libraries' stop-detection/clustering algorithms agree at
-the semantic level. **Triplegs/Trips do not, and this is a real, documented feature gap, not
-a benchmark bug**: fastmob's `Triplegs` module docstring states `gap_threshold_min` is
+Once the parameters are aligned, staypoint and location counts are close. This is
+strong evidence that the two libraries agree on the semantics of stop detection and
+clustering. **Tripleg and trip counts differ because of a documented feature gap.**
+The fastmob `Triplegs` module docstring states that `gap_threshold_min` is
 "reserved for future gap-based tripleg splitting; unused by the current
 `between_staypoints` method," whereas trackintel's `generate_triplegs` *does* split a tripleg
-wherever a tracking gap exceeds `gap_threshold` — and GeoLife has many such gaps (182 users
-recorded across 18,670 separate session files with large real-world gaps between them).
-trackintel therefore reports one tripleg per session-boundary-or-staypoint, while fastmob
-nightly reports only one tripleg per staypoint-to-staypoint span, undercounting by ~10x on
-this dataset. **Do not read the triplegs/trips/tours rows in `results/` as directly
-comparable performance-for-equivalent-work numbers until this fastmob feature gap closes** —
-report it as a functional-completeness finding alongside the timing numbers, not just a speed
-result.
+wherever a tracking gap exceeds `gap_threshold`. GeoLife has many such gaps, with
+182 users recorded in 18,670 separate session files and large gaps between sessions.
+trackintel reports a tripleg at each session boundary or staypoint. fastmob nightly
+reports one tripleg per staypoint-to-staypoint span and undercounts by ~10x on this
+dataset. **Until fastmob supports splitting at gaps, the triplegs/trips/tours rows in
+`results/` measure different work.** Report the difference in functionality alongside
+the timings.
 
 **trackintel's `generate_tours` can also raise an internal `AssertionError` on real data at
-some tiers.** Reproduced directly (not a fluke, not a bug in this benchmark's scripts): at the
+some tiers.** We reproduced the failure directly, and the benchmark scripts do not cause it. At the
 `n20` tier, `trips.generate_tours(staypoints=sp)` raises
 `AssertionError: dtype of started_at is object but has to be datetime64 and timezone aware`
 from trackintel's own `model/tours.py:58` `Tours.validate()`, called from
-`preprocessing/trips.py:188`'s `Tours(tours)` construction — i.e. trackintel's own
-`generate_tours` internally builds a `tours` DataFrame whose `started_at` column ends up
-`object`-dtyped (not the input `trips`, which was directly verified to already be a fully
-populated, non-null, correctly `datetime64[us, UTC]`-typed frame going in). This is a
-trackintel-side robustness issue on this real dataset/tier, not something to route around in
-the benchmark scripts — `compute_trackintel.py`'s `generate_tours` stage is wrapped in its own
-try/except specifically so this failure is recorded as `status="error"` for that stage/tier in
-`results/` and does not abort the rest of the sweep.
+`preprocessing/trips.py:188` when it constructs `Tours(tours)`. trackintel's
+`generate_tours` builds a `tours` DataFrame with `started_at` of type `object`.
+We verified that the input `trips` was fully populated and had non-null values of the
+correct `datetime64[us, UTC]` type. The scripts preserve this trackintel failure on real
+data. The `generate_tours` stage in `compute_trackintel.py` catches it and records
+`status="error"` for the stage and tier in `results/`. The rest of the sweep continues.
 
 ## Timing method
 
-In-process timed loop (`utils.py:run_timed_stage` — 1 warmup call + N iterations,
+In-process timed loop (`utils.py:run_timed_stage` uses 1 warmup call + N iterations, timed with
 `time.perf_counter_ns()`), mirroring the shared protocol in `benchmarks/_common/measure.py` (not a whole-process, subprocess-per-run design). This
 pipeline is 6 chained stages per tier;
 re-paying interpreter/import/data-load cost via a fresh subprocess per stage would be wasteful
@@ -114,8 +109,8 @@ since every stage returns a new object rather than mutating its input.
 
 ## fastmob build
 
-Run through the repo's pinned fastmob interpreter (`scripts/setup_env.sh` creates `.venv`;
-`$FASTMOB_PYTHON` overrides it). Both `pandas` and `polars` backends are swept (`--backend` on
+Run through the repo's pinned fastmob interpreter (`scripts/setup_env.sh` creates `.venv`). Set
+`$FASTMOB_PYTHON` to override the interpreter. Both `pandas` and `polars` backends are swept (`--backend` on
 `compute_fastmob.py`), matching fastmob's own convention.
 
 ## Running it

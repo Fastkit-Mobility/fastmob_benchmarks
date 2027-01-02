@@ -2,7 +2,7 @@
 
 What each suite measures, which runner owns it, which libraries it compares, and what it needs. Derived from the
 code on this branch using runner options, spec tables, the data manifest and the frozen Wave 1 plan.
-The protocol is in [METHODOLOGY.md](../METHODOLOGY.md); the library list in [related-work.md](related-work.md).
+The protocol is in [METHODOLOGY.md](../METHODOLOGY.md). The library list is in [related-work.md](related-work.md).
 
 Wave 1 pairs materialized Indexed and Presorted inputs at each user rung. `--order raw` selects Indexed and
 `--order sorted` selects Presorted. Eligible fastmob preprocessing functions receive the sorted flag.
@@ -29,7 +29,7 @@ Standalone data tiers come from `scripts/fetch_data.sh --quick` or `--full`.
 | `stvd_emd` | `build_stvd` and `stvd_emd` before/after regression | `benchmarks/stvd_emd/run_yjmob_benchmark.py` | fastmob only (two builds) | none | YJMob100K (manual) |
 | `radius_of_gyration_30gb` | Out-of-core radius of gyration, about 30 GB | scripts in `benchmarks/radius_of_gyration_30gb/` | fastmob (eager, lazy) vs PySpark | none | synthetic scale-up of GeoLife |
 
-`jump_lengths/` keeps only `prepare_data.py` and the MoveTK extra; the retired hyperfine sweep is at tag
+`jump_lengths/` keeps only `prepare_data.py` and the MoveTK extra. The retired hyperfine sweep is at tag
 `pre-protocol-archive`.
 
 ## 2. Optional extras and CI
@@ -71,16 +71,15 @@ port and backend probe are outside Wave 1.
 
 ## 4. Removed capabilities
 
-The following existed in earlier versions of this repository and were removed with the pre-protocol results because
-they did not follow the protocol, depended on files that are not redistributable, or duplicated a current suite. All
-are reachable at the git tag `pre-protocol-archive`.
+Earlier versions of this repository included the capabilities below. The repository removed them along with the
+pre-protocol results. Each one either broke the protocol, depended on files that cannot be redistributed or duplicated a current suite. All are available at the git tag `pre-protocol-archive`.
 
-- `interpolate_at` (trajectory interpolation at given times): no per-suite runner.
+- `interpolate_at` (trajectory interpolation at specified times): no per-suite runner.
 - dask and duckdb `jump_lengths` backends.
 - Common part of commuters (CPC) profiling on real YJMob100K data. The `evaluation` suite is synthetic-only.
 - YJMob100K 100M-row scale-out scripts for the individual, collective, preprocessing, network and fitting engines
-  (`mobility_laws`, `motifs` and `social_recast` keep their own size ladders).
-- H3 tessellation versus the Rust implementation.
+  (`mobility_laws`, `motifs` and `social_recast` still use separate size ladders).
+- H3 tessellation versus the Rust code.
 - Nearest-candidate search (scikit-learn versus Rust).
 - POI / event integration.
 - Profile-classification k-means.
@@ -88,5 +87,5 @@ are reachable at the git tag `pre-protocol-archive`.
 - Network routes / OD-flow benchmark on a synthetic grid.
 - Social-recast parallel-speed and full-YJMob100K-parquet variants (the current `social_recast` suite remains).
 - Markov-diary sweeps over number of agents and diary length (`markov_diary` itself remains in `generative_models`).
-- Model statistical-baseline and parity (correctness) checks; speed of the models remains in `generative_models`.
+- Model statistical-baseline and parity (correctness) checks. Model speed is still measured in `generative_models`.
 - The shell pipelines of the old per-host campaign drivers and the memray/samply/scalene profiling scripts.
